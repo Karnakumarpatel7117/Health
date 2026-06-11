@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SymptomSage — Family Health Triage</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal:       #0D5C4E;
+  --teal-mid:   #1A7A68;
+  --teal-light: #E8F2EF;
+  --teal-faint: #F2F8F6;
+  --amber:      #E8A838;
+  --amber-light:#FEF6E4;
+  --coral:      #D94F3D;
+  --coral-light:#FDECEA;
+  --sage:       #E8F2EF;
+  --parchment:  #F8F6F1;
+  --ink:        #1A2B26;
+  --ink-mid:    #3D5550;
+  --ink-light:  #7A9490;
+  --border:     #D8E5E2;
+  --white:      #FFFFFF;
+  --emergency:  #C0392B;
+  --emergency-light: #FBEAEA;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--parchment);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── TOP BAR ─── */
+.topbar {
+  background: var(--teal);
+  padding: 0 20px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.logo-pulse {
+  width: 30px; height: 30px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-pulse svg { width: 18px; height: 18px; }
+.brand-name {
+  font-family: 'DM Serif Display', serif;
+  font-size: 16px; color: #fff; letter-spacing: -0.2px;
+}
+.brand-sub { font-size: 10px; color: rgba(255,255,255,0.55); font-weight: 400; }
+.theme-pill {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.85);
+  padding: 4px 10px; border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* ─── DISCLAIMER BANNER ─── */
+.disclaimer {
+  background: var(--amber-light);
+  border-bottom: 1px solid #F0D080;
+  padding: 8px 20px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; color: #7A5A10; font-weight: 500; line-height: 1.4;
+}
+.disclaimer svg { width: 14px; height: 14px; flex-shrink: 0; fill: var(--amber); }
+
+/* ─── MAIN LAYOUT ─── */
+.app {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+/* ─── LEFT: CHAT ─── */
+.chat-col {
+  width: 420px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.chat-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-behavior: smooth;
+}
+.chat-feed::-webkit-scrollbar { width: 3px; }
+.chat-feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Messages */
+.msg { display: flex; gap: 8px; align-items: flex-end; }
+.msg.user { flex-direction: row-reverse; }
+
+.avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.msg.ai .avatar { background: var(--teal-light); color: var(--teal); }
+.msg.user .avatar { background: var(--teal); color: #fff; font-size: 10px; }
+
+.bubble {
+  max-width: 300px;
+  font-size: 13px; line-height: 1.65;
+  padding: 10px 13px;
+  border-radius: 14px;
+}
+.msg.ai .bubble {
+  background: var(--teal-faint);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+.msg.user .bubble {
+  background: var(--teal);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.bubble b { color: var(--teal-mid); }
+.msg.user .bubble b { color: rgba(255,255,255,0.85); }
+
+/* Typing dots */
+.typing { display: flex; gap: 4px; align-items: center; padding: 2px 0; }
+.typing span {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--ink-light);
+  animation: blink 1.1s infinite;
+}
+.typing span:nth-child(2) { animation-delay: .2s; }
+.typing span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink {
+  0%,80%,100% { opacity:.25; transform:scale(1); }
+  40% { opacity:1; transform:scale(1.3); }
+}
+
+/* Quick chips */
+.chips-row {
+  padding: 8px 16px 0;
+  display: flex; flex-wrap: wrap; gap: 6px;
+  background: var(--white);
+}
+.chip {
+  font-size: 11px; font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--parchment);
+  color: var(--ink-mid);
+  cursor: pointer; transition: all .15s;
+}
+.chip:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+/* Input row */
+.input-row {
+  padding: 12px 14px;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px; align-items: flex-end;
+}
+.msg-input {
+  flex: 1;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  resize: none; outline: none;
+  color: var(--ink);
+  background: var(--parchment);
+  line-height: 1.5; max-height: 100px;
+  transition: border-color .15s;
+}
+.msg-input:focus { border-color: var(--teal); }
+.msg-input::placeholder { color: var(--ink-light); }
+.send-btn {
+  width: 36px; height: 36px;
+  border-radius: 9px;
+  background: var(--teal);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all .15s;
+}
+.send-btn:hover { background: var(--teal-mid); }
+.send-btn svg { width: 15px; height: 15px; fill: #fff; }
+
+/* ─── RIGHT: TRIAGE PANEL ─── */
+.triage-col {
+  flex: 1;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  background: var(--parchment);
+}
+
+.triage-header {
+  padding: 14px 22px 12px;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.triage-header-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+.triage-header-sub { font-size: 11px; color: var(--ink-light); margin-top: 1px; }
+
+.triage-body {
+  flex: 1; overflow-y: auto; padding: 20px 22px;
+}
+.triage-body::-webkit-scrollbar { width: 3px; }
+.triage-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Empty state */
+.empty {
+  height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; gap: 14px; padding: 40px;
+}
+.empty-icon {
+  width: 64px; height: 64px;
+  background: var(--teal-light);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.empty-icon svg { width: 32px; height: 32px; stroke: var(--teal); fill: none; stroke-width: 1.5; }
+.empty-title { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--ink); }
+.empty-desc { font-size: 12px; color: var(--ink-light); line-height: 1.65; max-width: 260px; }
+
+/* ─── VERDICT CARD ─── */
+.verdict-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  animation: dropIn .35s ease-out;
+}
+@keyframes dropIn {
+  from { opacity:0; transform: translateY(14px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.verdict-top {
+  padding: 18px 20px 16px;
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.verdict-badge {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 22px;
+}
+.verdict-level {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px; line-height: 1.1; margin-bottom: 4px;
+}
+.verdict-tagline {
+  font-size: 12px; color: var(--ink-mid); line-height: 1.5; font-weight: 500;
+}
+
+/* Pulse SVG canvas */
+.pulse-canvas {
+  width: 100%; height: 52px;
+  display: block;
+  padding: 0 20px;
+  margin: 0 0 2px;
+}
+
+/* Explanation */
+.verdict-explanation {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--ink-mid);
+  line-height: 1.7; background: var(--teal-faint);
+}
+
+/* Next steps */
+.steps-section {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+.steps-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--ink-light); margin-bottom: 10px;
+}
+.step-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 10px;
+}
+.step-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--teal); color: #fff;
+  font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-text { font-size: 12.5px; color: var(--ink); line-height: 1.55; font-weight: 500; }
+
+/* Timeline */
+.timeline-section {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+.timeline-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--ink-light); margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.print-btn {
+  font-size: 10px; font-weight: 700; color: var(--teal);
+  background: none; border: 1px solid var(--teal);
+  border-radius: 6px; padding: 3px 9px; cursor: pointer;
+  transition: all .15s;
+}
+.print-btn:hover { background: var(--teal); color: #fff; }
+.timeline-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 8px; font-size: 12px;
+}
+.timeline-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--teal-light); border: 2px solid var(--teal);
+  flex-shrink: 0; margin-top: 4px;
+}
+.timeline-key { font-weight: 600; color: var(--ink-mid); min-width: 70px; }
+.timeline-val { color: var(--ink); }
+
+/* Verdict colour themes */
+.verdict-safe    .verdict-badge   { background: var(--sage); }
+.verdict-safe    .verdict-level   { color: #0D5C4E; }
+.verdict-safe    .pulse-line      { stroke: #0D5C4E; }
+
+.verdict-monitor .verdict-badge   { background: var(--amber-light); }
+.verdict-monitor .verdict-level   { color: #B07A10; }
+.verdict-monitor .pulse-line      { stroke: var(--amber); }
+
+.verdict-doctor  .verdict-badge   { background: var(--coral-light); }
+.verdict-doctor  .verdict-level   { color: #A0341F; }
+.verdict-doctor  .pulse-line      { stroke: var(--coral); }
+
+.verdict-emergency .verdict-badge { background: var(--emergency-light); }
+.verdict-emergency .verdict-level { color: var(--emergency); }
+.verdict-emergency .pulse-line    { stroke: var(--emergency); }
+.verdict-emergency .step-num      { background: var(--emergency); }
+
+/* Info cards below verdict */
+.info-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  font-size: 12px; color: var(--ink-mid);
+  line-height: 1.65; animation: dropIn .3s ease-out;
+}
+.info-card-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--ink-light); margin-bottom: 6px;
+}
+
+/* New assessment btn */
+.new-btn {
+  width: 100%;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 700;
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--teal);
+  background: none; color: var(--teal);
+  cursor: pointer; transition: all .15s; margin-top: 4px;
+}
+.new-btn:hover { background: var(--teal); color: #fff; }
+
+@media (max-width: 680px) {
+  .app { flex-direction: column; }
+  .chat-col { width: 100%; height: 52vh; border-right: none; border-bottom: 1px solid var(--border); }
+  .triage-col { height: 48vh; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="logo-pulse">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+        <polyline points="2,12 6,12 8,5 10,19 12,10 14,15 16,12 22,12"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">SymptomSage</div>
+      <div class="brand-sub">Family health triage agent</div>
+    </div>
+  </div>
+  <div class="theme-pill">From Insight to Impact</div>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="disclaimer">
+  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm0 14v-4m0-4h.01"/></svg>
+  <span><b>Not a substitute for professional medical advice.</b> SymptomSage helps you decide your next step — always consult a qualified doctor for diagnosis and treatment.</span>
+</div>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- CHAT COLUMN -->
+  <div class="chat-col">
+    <div class="chat-feed" id="chatFeed">
+      <div class="msg ai">
+        <div class="avatar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="2,12 6,12 8,5 10,19 12,10 14,15 16,12 22,12"/></svg>
+        </div>
+        <div class="bubble">
+          Hello! I'm <b>SymptomSage</b>, your family health triage guide.<br><br>
+          Describe what you or a family member is experiencing — in plain words, no medical terms needed. I'll ask a couple of quick questions and give you a clear verdict on what to do next.
+        </div>
+      </div>
+    </div>
+
+    <div class="chips-row" id="chipsRow">
+      <div class="chip" onclick="useChip(this)">Child with fever</div>
+      <div class="chip" onclick="useChip(this)">Sore throat & cough</div>
+      <div class="chip" onclick="useChip(this)">Stomach pain</div>
+      <div class="chip" onclick="useChip(this)">Headache & dizziness</div>
+      <div class="chip" onclick="useChip(this)">Elderly parent</div>
+    </div>
+
+    <div class="input-row">
+      <textarea class="msg-input" id="msgInput" rows="1"
+        placeholder="Describe the symptom..."
+        onkeydown="handleKey(event)"
+        oninput="autoGrow(this)"></textarea>
+      <button class="send-btn" onclick="send()">
+        <svg viewBox="0 0 24 24"><path d="M2 12L22 2 12 22l-2-7-8-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- TRIAGE COLUMN -->
+  <div class="triage-col">
+    <div class="triage-header">
+      <div>
+        <div class="triage-header-title" id="triageTitle">Triage result</div>
+        <div class="triage-header-sub" id="triageSub">Awaiting your symptom description</div>
+      </div>
+    </div>
+    <div class="triage-body" id="triageBody">
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="empty-title">Ready to triage</div>
+        <div class="empty-desc">Describe a symptom in the chat. I'll ask 2–3 quick questions, then give you a clear risk verdict with prioritised next steps.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ───
+let history = [];
+let triageComplete = false;
+
+// ─── SYSTEM PROMPT ───
+const SYSTEM = `You are SymptomSage — a calm, structured family health triage agent. You help everyday people (not doctors) decide what to do about a symptom right now.
+
+YOUR BEHAVIOUR:
+- Warm, clear, never alarming in tone
+- Ask a MAXIMUM of 3 clarifying questions total (duration, severity 1-10, one contextual factor like age/existing conditions)
+- Ask only 1 question at a time
+- Once you have enough info (symptom + at least 2 answers), produce the triage verdict
+- Never diagnose. Never use unexplained jargon.
+- Always recommend professional care for Monitor/Doctor/Emergency levels
+
+TRIAGE LEVELS:
+- SAFE: routine, self-resolving, no action needed beyond home care
+- MONITOR: watch closely, home care, see doctor if X happens
+- SEE A DOCTOR: needs professional evaluation within 24-48hrs
+- EMERGENCY: call emergency services or go to ER immediately
+
+WHEN READY TO TRIAGE: output ONLY this exact JSON block (no markdown, no extra text before or after the JSON block itself, but you CAN add a short natural sentence after it):
+
+<<<TRIAGE>>>
+{
+  "level": "MONITOR",
+  "emoji": "👁️",
+  "headline": "Watch closely at home",
+  "tagline": "Low-grade fever with normal appetite — likely viral, self-resolving",
+  "explanation": "A fever of 101°F for 2 days in a child who is eating and drinking normally is most consistent with a routine viral illness. The immune system is doing its job. No red flags are present at this stage.",
+  "steps": [
+    "Give paracetamol or ibuprofen at the correct weight-based dose to manage discomfort — not to force the fever to zero",
+    "Ensure fluids every 2 hours — water, diluted juice, or oral rehydration solution if available",
+    "See a doctor if fever rises above 103°F (39.4°C), persists beyond day 4, or if the child becomes unusually lethargic or stops drinking"
+  ],
+  "timeline": [
+    {"label": "Symptom", "value": "Fever 101°F"},
+    {"label": "Duration", "value": "2 days"},
+    {"label": "Severity", "value": "5 / 10"},
+    {"label": "Patient", "value": "Child, 7 years"},
+    {"label": "Key notes", "value": "Eating normally, no rash, no breathing difficulty"}
+  ],
+  "pulseType": "calm"
+}
+<<<END>>>
+
+pulseType options: "calm" (safe/monitor) | "spike" (doctor/emergency)
+
+IMPORTANT: Only output the JSON block when you are ready to give a final triage verdict. Before that, just have a natural conversation asking clarifying questions one at a time.`;
+
+// ─── CLAUDE API ───
+async function callClaude(userMsg) {
+  history.push({ role: "user", content: userMsg });
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || "Sorry, something went wrong. Please try again.";
+    history.push({ role: "assistant", content: text });
+
+    // Extract triage JSON if present
+    const match = text.match(/<<<TRIAGE>>>([\s\S]*?)<<<END>>>/);
+    let triage = null;
+    if (match) {
+      try { triage = JSON.parse(match[1].trim()); } catch(e) {}
+    }
+
+    // Clean text shown in chat (remove JSON block)
+    const cleanText = text.replace(/<<<TRIAGE>>>[\s\S]*?<<<END>>>/g, '').trim();
+    return { text: cleanText, triage };
+  } catch(e) {
+    return { text: "Connection error. Please check your network and try again.", triage: null };
+  }
+}
+
+// ─── SEND ───
+async function send() {
+  const el = document.getElementById('msgInput');
+  const val = el.value.trim();
+  if (!val) return;
+  el.value = ''; el.style.height = 'auto';
+  clearChips();
+  addMsg('user', val);
+  showTyping();
+
+  const { text, triage } = await callClaude(val);
+  removeTyping();
+
+  if (text) addMsg('ai', text);
+
+  if (triage) {
+    renderTriage(triage);
+    triageComplete = true;
+    showChips([['Start new assessment', null]]);
+  } else {
+    updateChips();
+  }
+}
+
+function useChip(el) {
+  if (el.dataset.action === 'new') { resetAll(); return; }
+  document.getElementById('msgInput').value = el.textContent;
+  send();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ─── MESSAGES ───
+function addMsg(role, text) {
+  const feed = document.getElementById('chatFeed');
+  const d = document.createElement('div');
+  d.className = `msg ${role}`;
+
+  const av = document.createElement('div');
+  av.className = 'avatar';
+  if (role === 'ai') {
+    av.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="2,12 6,12 8,5 10,19 12,10 14,15 16,12 22,12"/></svg>`;
+  } else { av.textContent = 'You'; }
+
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+
+  d.appendChild(av); d.appendChild(b);
+  feed.appendChild(d);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function showTyping() {
+  const feed = document.getElementById('chatFeed');
+  const d = document.createElement('div');
+  d.className = 'msg ai'; d.id = 'typing';
+  d.innerHTML = `<div class="avatar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="2,12 6,12 8,5 10,19 12,10 14,15 16,12 22,12"/></svg></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  feed.appendChild(d);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+// ─── CHIPS ───
+function clearChips() {
+  document.getElementById('chipsRow').innerHTML = '';
+}
+
+function showChips(pairs) {
+  const row = document.getElementById('chipsRow');
+  row.innerHTML = '';
+  pairs.forEach(([label, action]) => {
+    const c = document.createElement('div');
+    c.className = 'chip';
+    c.textContent = label;
+    if (action === null) { c.dataset.action = 'new'; }
+    c.onclick = () => useChip(c);
+    row.appendChild(c);
+  });
+}
+
+function updateChips() {
+  const count = history.filter(m => m.role === 'user').length;
+  if (count === 1) {
+    showChips([
+      ['1–2 days',''], ['3–5 days',''], ['Less than a day',''], ['Over a week','']
+    ].map(([l]) => [l, null]).map(([l]) => {
+      return [l, l];
+    }));
+    // simplified: just show duration chips
+    const row = document.getElementById('chipsRow');
+    row.innerHTML = '';
+    ['Less than a day','1–2 days','3–5 days','Over a week'].forEach(t => {
+      const c = document.createElement('div');
+      c.className = 'chip'; c.textContent = t;
+      c.onclick = () => { document.getElementById('msgInput').value = t; send(); };
+      row.appendChild(c);
+    });
+  } else if (count === 2) {
+    const row = document.getElementById('chipsRow');
+    row.innerHTML = '';
+    ['Mild (1–3)','Moderate (4–6)','Severe (7–9)','Very severe (10)'].forEach(t => {
+      const c = document.createElement('div');
+      c.className = 'chip'; c.textContent = t;
+      c.onclick = () => { document.getElementById('msgInput').value = t; send(); };
+      row.appendChild(c);
+    });
+  } else { clearChips(); }
+}
+
+// ─── TRIAGE RENDER ───
+function renderTriage(t) {
+  const levelClass = {
+    'SAFE': 'verdict-safe',
+    'MONITOR': 'verdict-monitor',
+    'SEE A DOCTOR': 'verdict-doctor',
+    'EMERGENCY': 'verdict-emergency'
+  }[t.level] || 'verdict-monitor';
+
+  // Update header
+  document.getElementById('triageTitle').textContent = t.headline;
+  document.getElementById('triageSub').textContent = `Risk level: ${t.level}`;
+
+  // Build steps HTML
+  const stepsHTML = t.steps.map((s, i) => `
+    <div class="step-row">
+      <div class="step-num">${i+1}</div>
+      <div class="step-text">${s}</div>
+    </div>`).join('');
+
+  // Build timeline HTML
+  const tlHTML = t.timeline.map(row => `
+    <div class="timeline-row">
+      <div class="timeline-dot"></div>
+      <div class="timeline-key">${row.label}</div>
+      <div class="timeline-val">${row.value}</div>
+    </div>`).join('');
+
+  // Pulse path based on type
+  const isSpike = t.pulseType === 'spike';
+  const pulsePath = isSpike
+    ? 'M0,26 L60,26 L75,26 L82,6 L90,46 L98,2 L106,50 L114,26 L130,26 L360,26'
+    : 'M0,26 L80,26 L92,26 L100,14 L108,38 L116,26 L140,26 L360,26';
+
+  const card = document.createElement('div');
+  card.className = `verdict-card ${levelClass}`;
+  card.innerHTML = `
+    <div class="verdict-top">
+      <div class="verdict-badge">${t.emoji}</div>
+      <div>
+        <div class="verdict-level">${t.headline}</div>
+        <div class="verdict-tagline">${t.tagline}</div>
+      </div>
+    </div>
+
+    <svg class="pulse-canvas" viewBox="0 0 360 52" preserveAspectRatio="none">
+      <path class="pulse-line" d="${pulsePath}"
+        fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        stroke-dasharray="600" stroke-dashoffset="600"
+        style="animation: drawPulse 1.2s ease-out .1s forwards"/>
+    </svg>
+
+    <div class="verdict-explanation">${t.explanation}</div>
+
+    <div class="steps-section">
+      <div class="steps-label">What to do — in order</div>
+      ${stepsHTML}
+    </div>
+
+    <div class="timeline-section">
+      <div class="timeline-label">
+        <span>Symptom timeline</span>
+        <button class="print-btn" onclick="printTimeline()">Print / Save</button>
+      </div>
+      ${tlHTML}
+    </div>`;
+
+  const body = document.getElementById('triageBody');
+  body.innerHTML = '';
+  body.appendChild(card);
+
+  // New assessment button
+  const nb = document.createElement('button');
+  nb.className = 'new-btn';
+  nb.textContent = '+ Start a new assessment';
+  nb.onclick = resetAll;
+  body.appendChild(nb);
+
+  // Add keyframes dynamically
+  if (!document.getElementById('pulseKF')) {
+    const s = document.createElement('style');
+    s.id = 'pulseKF';
+    s.textContent = `@keyframes drawPulse { to { stroke-dashoffset: 0; } }`;
+    document.head.appendChild(s);
+  }
+}
+
+// ─── PRINT ───
+function printTimeline() {
+  window.print();
+}
+
+// ─── RESET ───
+function resetAll() {
+  history = []; triageComplete = false;
+  const feed = document.getElementById('chatFeed');
+  feed.innerHTML = `
+    <div class="msg ai">
+      <div class="avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="2,12 6,12 8,5 10,19 12,10 14,15 16,12 22,12"/></svg>
+      </div>
+      <div class="bubble">
+        Ready for a new assessment. Describe the symptom — in plain words, no medical terms needed.
+      </div>
+    </div>`;
+  document.getElementById('triageBody').innerHTML = `
+    <div class="empty">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div class="empty-title">Ready to triage</div>
+      <div class="empty-desc">Describe a symptom in the chat. I'll ask 2–3 quick questions, then give you a clear risk verdict with prioritised next steps.</div>
+    </div>`;
+  document.getElementById('triageTitle').textContent = 'Triage result';
+  document.getElementById('triageSub').textContent = 'Awaiting your symptom description';
+  showChips([
+    ['Child with fever', null], ['Sore throat & cough', null],
+    ['Stomach pain', null], ['Headache & dizziness', null], ['Elderly parent', null]
+  ].map(([l]) => {
+    return { label: l };
+  }));
+  const row = document.getElementById('chipsRow');
+  row.innerHTML = '';
+  ['Child with fever','Sore throat & cough','Stomach pain','Headache & dizziness','Elderly parent'].forEach(t => {
+    const c = document.createElement('div');
+    c.className = 'chip'; c.textContent = t;
+    c.onclick = () => { document.getElementById('msgInput').value = t; send(); };
+    row.appendChild(c);
+  });
+}
+
+/* @media print */
+const ps = document.createElement('style');
+ps.textContent = `
+  @media print {
+    .topbar, .disclaimer, .chat-col, .triage-header, .new-btn, .print-btn { display: none !important; }
+    .app { display: block; }
+    .triage-col { height: auto; overflow: visible; }
+    .triage-body { overflow: visible; padding: 10px; }
+    .verdict-card { box-shadow: none; border: 1px solid #ccc; }
+    .pulse-canvas { display: none; }
+  }`;
+document.head.appendChild(ps);
+</script>
+</body>
+</html>
